@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+  <html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Billie AI Voice Assistant | Futuristic Voice UI</title>
+    <meta name="description" content="Speak with Billie: a sleek, modern AI voice assistant interface with transcription, webhooks, and optional ElevenLabs TTS." />
+    <meta name="author" content="Lovable" />
+    <link rel="canonical" href="/" />
+    <!-- PWA manifest and theme color for install prompt -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#0ea5e9" />
+
+    <meta property="og:title" content="Billie AI Voice Assistant" />
+    <meta property="og:description" content="Sleek voice UI to talk to Billie with transcription and webhook replies." />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="https://lovable.dev/opengraph-image-p98pqg.png" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content="@lovable_dev" />
+    <meta name="twitter:image" content="https://lovable.dev/opengraph-image-p98pqg.png" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "Billie AI Voice Assistant",
+        "applicationCategory": "AI Assistant",
+        "operatingSystem": "Web",
+        "description": "Modern voice UI to converse with Billie via transcription, webhooks, and optional ElevenLabs TTS."
+      }
+    </script>
+  </head>
+
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+    <elevenlabs-convai agent-id="agent_2101k29fpf31fhbsetrxzy7sm5ph"></elevenlabs-convai>
+    <script src="https://unpkg.com/@elevenlabs/convai-widget-embed" async type="text/javascript"></script>
+  </body>
+</html>
