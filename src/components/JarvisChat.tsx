@@ -151,11 +151,19 @@ export default function JarvisChat() {
       toast({ title: "Webhook not set", description: "Open settings to add your webhook URL." });
       return "";
     }
+
+    // Validate and sanitize the input text
+    const sanitizedText = text?.trim();
+    if (!sanitizedText) {
+      toast({ title: "Empty input", description: "Please provide a valid message." });
+      return "";
+    }
+
     try {
       const res = await fetch(webhookUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ transcript: text }),
+        body: JSON.stringify({ transcript: sanitizedText }),
       });
       if (!res.ok) throw new Error(`Webhook error: ${res.status}`);
       const data = await res.json().catch(() => ({}));
@@ -182,8 +190,15 @@ export default function JarvisChat() {
   useEffect(() => {
     // When recognition stops and we have a transcript, send it
     if (!listening && transcript) {
-      const text = transcript;
+      const text = transcript.trim();
       clear();
+
+      // Validate transcript is not empty after trimming
+      if (!text) {
+        toast({ title: "Empty transcript", description: "No speech was detected. Please try again." });
+        return;
+      }
+
       const userMsg: Message = { id: crypto.randomUUID(), role: "user", content: text, timestamp: Date.now() };
       setMessages((m) => [...m, userMsg]);
       setPending(true);
