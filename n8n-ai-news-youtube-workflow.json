@@ -1,0 +1,770 @@
+{
+  "name": "AI News to YouTube - HeyGen Automated",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 3
+            }
+          ]
+        }
+      },
+      "name": "Every 3 Days Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1,
+      "position": [
+        240,
+        300
+      ],
+      "id": "schedule-trigger-1"
+    },
+    {
+      "parameters": {
+        "url": "https://www.artificialintelligence-news.com/feed/",
+        "options": {}
+      },
+      "name": "AI News RSS Feed 1",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1,
+      "position": [
+        460,
+        200
+      ],
+      "id": "rss-feed-1"
+    },
+    {
+      "parameters": {
+        "url": "https://techcrunch.com/category/artificial-intelligence/feed/",
+        "options": {}
+      },
+      "name": "TechCrunch AI RSS",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1,
+      "position": [
+        460,
+        300
+      ],
+      "id": "rss-feed-2"
+    },
+    {
+      "parameters": {
+        "url": "https://www.marktechpost.com/feed/",
+        "options": {}
+      },
+      "name": "MarkTechPost RSS",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1,
+      "position": [
+        460,
+        400
+      ],
+      "id": "rss-feed-3"
+    },
+    {
+      "parameters": {
+        "url": "https://www.reddit.com/r/artificial/.rss",
+        "options": {}
+      },
+      "name": "Reddit AI RSS",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1,
+      "position": [
+        460,
+        500
+      ],
+      "id": "rss-feed-4"
+    },
+    {
+      "parameters": {
+        "url": "https://aiweekly.co/feed/",
+        "options": {}
+      },
+      "name": "AI Weekly RSS",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1,
+      "position": [
+        460,
+        600
+      ],
+      "id": "rss-feed-5"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combinationMode": "multiplex",
+        "options": {}
+      },
+      "name": "Merge All News Sources",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 2,
+      "position": [
+        680,
+        400
+      ],
+      "id": "merge-1"
+    },
+    {
+      "parameters": {
+        "keepOnlySet": false,
+        "values": {
+          "string": [
+            {
+              "name": "title",
+              "value": "={{ $json.title }}"
+            },
+            {
+              "name": "description",
+              "value": "={{ $json.description || $json.content }}"
+            },
+            {
+              "name": "link",
+              "value": "={{ $json.link }}"
+            },
+            {
+              "name": "pubDate",
+              "value": "={{ $json.pubDate || $json.isoDate }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Normalize News Data",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 2,
+      "position": [
+        900,
+        400
+      ],
+      "id": "set-1"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "",
+        "options": {
+          "destinationFieldName": "",
+          "include": "selectedOtherFields"
+        }
+      },
+      "name": "Sort by Date",
+      "type": "n8n-nodes-base.sort",
+      "typeVersion": 1,
+      "position": [
+        1120,
+        400
+      ],
+      "id": "sort-1"
+    },
+    {
+      "parameters": {
+        "maxItems": 15,
+        "options": {}
+      },
+      "name": "Limit to Top 15 Stories",
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        1340,
+        400
+      ],
+      "id": "limit-1"
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "newsItems",
+        "options": {}
+      },
+      "name": "Aggregate News Items",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        1560,
+        400
+      ],
+      "id": "aggregate-1"
+    },
+    {
+      "parameters": {
+        "authentication": "headerAuth",
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"gpt-4-turbo-preview\",\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"You are an expert AI news presenter and script writer. Create engaging, informative, and well-structured YouTube video scripts about AI news. The script should be approximately 10 minutes long when read at normal pace (about 1500-1800 words). Use a conversational but professional tone. Include an engaging intro, main content sections with smooth transitions, and a strong conclusion with a call-to-action.\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"Create a 10-minute YouTube video script covering these latest AI news stories. Make it engaging, informative, and structured with clear sections. Include an intro hook, 3-4 main segments, and an outro with CTA:\\n\\n{{ $json.newsItems.map(item => `- ${item.title}: ${item.description}`).join('\\n') }}\"\n    }\n  ],\n  \"temperature\": 0.7,\n  \"max_tokens\": 2500\n}",
+        "options": {}
+      },
+      "name": "Generate Video Script (OpenAI)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        1780,
+        400
+      ],
+      "id": "openai-script",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "1",
+          "name": "OpenAI API Key"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "keepOnlySet": true,
+        "values": {
+          "string": [
+            {
+              "name": "videoScript",
+              "value": "={{ $json.choices[0].message.content }}"
+            },
+            {
+              "name": "newsDate",
+              "value": "={{ $now.toFormat('yyyy-MM-dd') }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Extract Script",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 2,
+      "position": [
+        2000,
+        400
+      ],
+      "id": "set-2"
+    },
+    {
+      "parameters": {
+        "authentication": "headerAuth",
+        "method": "POST",
+        "url": "https://api.heygen.com/v2/video/generate",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"video_inputs\": [\n    {\n      \"character\": {\n        \"type\": \"avatar\",\n        \"avatar_id\": \"Angela-inblackskirt-20220820\",\n        \"avatar_style\": \"normal\"\n      },\n      \"voice\": {\n        \"type\": \"text\",\n        \"input_text\": {{ $json.videoScript | quote }},\n        \"voice_id\": \"1bd001e7e50f421d891986aad5158bc8\",\n        \"speed\": 1.0\n      },\n      \"background\": {\n        \"type\": \"color\",\n        \"value\": \"#FFFFFF\"\n      }\n    }\n  ],\n  \"dimension\": {\n    \"width\": 1920,\n    \"height\": 1080\n  },\n  \"aspect_ratio\": \"16:9\",\n  \"test\": false,\n  \"title\": \"AI News Update - {{ $json.newsDate }}\"\n}",
+        "options": {}
+      },
+      "name": "Create Video with HeyGen",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        2220,
+        400
+      ],
+      "id": "heygen-create",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "2",
+          "name": "HeyGen API Key"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "keepOnlySet": false,
+        "values": {
+          "string": [
+            {
+              "name": "videoId",
+              "value": "={{ $json.data.video_id }}"
+            },
+            {
+              "name": "videoScript",
+              "value": "={{ $('Extract Script').item.json.videoScript }}"
+            },
+            {
+              "name": "newsDate",
+              "value": "={{ $('Extract Script').item.json.newsDate }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Store Video ID",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 2,
+      "position": [
+        2440,
+        400
+      ],
+      "id": "set-3"
+    },
+    {
+      "parameters": {
+        "amount": 5,
+        "unit": "minutes"
+      },
+      "name": "Wait for Video Processing",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1,
+      "position": [
+        2660,
+        400
+      ],
+      "webhookId": "heygen-video-wait",
+      "id": "wait-1"
+    },
+    {
+      "parameters": {
+        "authentication": "headerAuth",
+        "url": "=https://api.heygen.com/v1/video_status.get?video_id={{ $json.videoId }}",
+        "options": {}
+      },
+      "name": "Check Video Status",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        2880,
+        400
+      ],
+      "id": "heygen-status",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "2",
+          "name": "HeyGen API Key"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.data.status }}",
+              "operation": "equals",
+              "value2": "completed"
+            }
+          ]
+        }
+      },
+      "name": "Is Video Ready?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        3100,
+        400
+      ],
+      "id": "if-1"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.data.video_url }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "name": "Download Video",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        3320,
+        300
+      ],
+      "id": "download-video"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "title": "=AI News This Week - {{ $('Store Video ID').item.json.newsDate }}",
+        "description": "=Your weekly roundup of the most important AI developments and breakthroughs. Stay informed about the latest in artificial intelligence!\n\n🔔 Subscribe for weekly AI news updates\n💬 Share your thoughts in the comments\n🔗 Links to all stories in the description\n\n#AI #ArtificialIntelligence #Technology #MachineLearning #DeepLearning #AINews\n\nScript:\n{{ $('Store Video ID').item.json.videoScript.substring(0, 4000) }}...",
+        "categoryId": "28",
+        "privacyStatus": "public",
+        "options": {
+          "madeForKids": false,
+          "tags": "AI,Artificial Intelligence,Machine Learning,Deep Learning,AI News,Tech News,Technology,Innovation,ML,Neural Networks"
+        }
+      },
+      "name": "Upload to YouTube",
+      "type": "n8n-nodes-base.youTube",
+      "typeVersion": 1,
+      "position": [
+        3540,
+        300
+      ],
+      "id": "youtube-upload",
+      "credentials": {
+        "youTubeOAuth2Api": {
+          "id": "3",
+          "name": "YouTube OAuth2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "title": "=AI News Video Published - {{ $('Store Video ID').item.json.newsDate }}",
+        "body": "=Video successfully created and uploaded to YouTube!\n\nVideo URL: {{ $json.id }}\nDate: {{ $('Store Video ID').item.json.newsDate }}\nStatus: Published\n\nThe AI news video has been automatically generated and posted.",
+        "additionalFields": {}
+      },
+      "name": "Success Notification",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 1,
+      "position": [
+        3760,
+        300
+      ],
+      "id": "notion-success"
+    },
+    {
+      "parameters": {
+        "amount": 10,
+        "unit": "minutes"
+      },
+      "name": "Wait Longer (Retry)",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1,
+      "position": [
+        3320,
+        500
+      ],
+      "webhookId": "heygen-retry-wait",
+      "id": "wait-2"
+    },
+    {
+      "parameters": {
+        "errorMessage": "Video processing failed or timed out after multiple attempts"
+      },
+      "name": "Stop on Failure",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        3540,
+        600
+      ],
+      "id": "stop-error"
+    },
+    {
+      "parameters": {
+        "authentication": "headerAuth",
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"gpt-4-turbo-preview\",\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"You are an expert at creating engaging YouTube titles and thumbnails. Create a catchy, SEO-optimized title that will attract clicks while being informative.\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"Based on this AI news script, create an engaging YouTube title (max 100 characters) that will attract viewers:\\n\\n{{ $('Extract Script').item.json.videoScript.substring(0, 500) }}\"\n    }\n  ],\n  \"temperature\": 0.8,\n  \"max_tokens\": 100\n}",
+        "options": {}
+      },
+      "name": "Generate Video Title",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        2000,
+        200
+      ],
+      "id": "openai-title",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "1",
+          "name": "OpenAI API Key"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Every 3 Days Trigger": {
+      "main": [
+        [
+          {
+            "node": "AI News RSS Feed 1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "TechCrunch AI RSS",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "MarkTechPost RSS",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Reddit AI RSS",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "AI Weekly RSS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI News RSS Feed 1": {
+      "main": [
+        [
+          {
+            "node": "Merge All News Sources",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "TechCrunch AI RSS": {
+      "main": [
+        [
+          {
+            "node": "Merge All News Sources",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "MarkTechPost RSS": {
+      "main": [
+        [
+          {
+            "node": "Merge All News Sources",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Reddit AI RSS": {
+      "main": [
+        [
+          {
+            "node": "Merge All News Sources",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "AI Weekly RSS": {
+      "main": [
+        [
+          {
+            "node": "Merge All News Sources",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge All News Sources": {
+      "main": [
+        [
+          {
+            "node": "Normalize News Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize News Data": {
+      "main": [
+        [
+          {
+            "node": "Sort by Date",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sort by Date": {
+      "main": [
+        [
+          {
+            "node": "Limit to Top 15 Stories",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit to Top 15 Stories": {
+      "main": [
+        [
+          {
+            "node": "Aggregate News Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate News Items": {
+      "main": [
+        [
+          {
+            "node": "Generate Video Script (OpenAI)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Video Script (OpenAI)": {
+      "main": [
+        [
+          {
+            "node": "Extract Script",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Generate Video Title",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Script": {
+      "main": [
+        [
+          {
+            "node": "Create Video with HeyGen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Video with HeyGen": {
+      "main": [
+        [
+          {
+            "node": "Store Video ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Store Video ID": {
+      "main": [
+        [
+          {
+            "node": "Wait for Video Processing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait for Video Processing": {
+      "main": [
+        [
+          {
+            "node": "Check Video Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Video Status": {
+      "main": [
+        [
+          {
+            "node": "Is Video Ready?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Video Ready?": {
+      "main": [
+        [
+          {
+            "node": "Download Video",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait Longer (Retry)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Video": {
+      "main": [
+        [
+          {
+            "node": "Upload to YouTube",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload to YouTube": {
+      "main": [
+        [
+          {
+            "node": "Success Notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait Longer (Retry)": {
+      "main": [
+        [
+          {
+            "node": "Check Video Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": [],
+  "triggerCount": 0,
+  "updatedAt": "2024-11-08T00:00:00.000Z",
+  "versionId": "1"
+}
