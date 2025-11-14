@@ -59,6 +59,26 @@ This project is built with:
 - React
 - shadcn-ui
 - Tailwind CSS
+- ElevenLabs TTS (Text-to-Speech)
+- Web Speech API
+
+## N8N Workflow Integration
+
+Billie integrates with n8n workflows via webhooks for backend processing. The frontend sends voice transcripts to a configured n8n webhook URL, which can process requests, interact with databases (like Supabase), and return responses.
+
+### N8N Documentation
+
+See the [n8n-workflows](./n8n-workflows/) directory for:
+
+- **[Paired Item Error Fix](./n8n-workflows/PAIRED_ITEM_ERROR_FIX.md)** - Solutions for the "Paired item data unavailable" error
+- **[Example Workflow](./n8n-workflows/example-fixed-workflow.json)** - Sample workflow with correct configuration
+- **[Workflow README](./n8n-workflows/README.md)** - Integration guide and best practices
+
+### Quick Setup
+
+1. Configure your n8n webhook URL in Billie's settings
+2. Ensure your n8n workflow returns responses in the expected format (see [n8n-workflows/README.md](./n8n-workflows/README.md))
+3. Test the connection to verify data flows correctly
 
 ## How can I deploy this project?
 

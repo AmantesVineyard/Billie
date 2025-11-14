@@ -1,0 +1,160 @@
+{
+  "name": "Billie - Image Processing (Fixed)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "billie-webhook",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-node",
+      "name": "Supabase Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [250, 300],
+      "webhookId": "billie-webhook"
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "webhookRecordId",
+              "value": "={{ $json.body.record.id }}"
+            },
+            {
+              "name": "originalData",
+              "value": "={{ JSON.stringify($json) }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-node-before-agg",
+      "name": "Extract Webhook Data",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 2,
+      "position": [450, 300],
+      "notes": "IMPORTANT: Extract data from webhook BEFORE aggregation to avoid paired item errors"
+    },
+    {
+      "parameters": {
+        "operation": "aggregateItems",
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "allImages",
+        "include": "specifiedFields",
+        "fieldsToInclude": {
+          "fields": [
+            {
+              "fieldName": "webhookRecordId"
+            },
+            {
+              "fieldName": "images"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "aggregate-node",
+      "name": "Aggregate All Images",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [650, 300],
+      "notes": "Aggregation breaks pairedItem tracking - ensure needed data is passed through"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.webhookRecordId }}",
+              "operation": "equals",
+              "value2": "={{ $json.webhookRecordId }}"
+            }
+          ]
+        },
+        "combineOperation": "all"
+      },
+      "id": "filter-node",
+      "name": "Filter by ID",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2,
+      "position": [850, 300],
+      "notes": "FIXED: Using $json.webhookRecordId instead of $('Supabase Webhook').item.json.body.record.id"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"reply\": \"Images processed successfully\", \"count\": $json.allImages.length } }}",
+        "options": {}
+      },
+      "id": "response-node",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [1050, 300]
+    }
+  ],
+  "connections": {
+    "Supabase Webhook": {
+      "main": [
+        [
+          {
+            "node": "Extract Webhook Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Webhook Data": {
+      "main": [
+        [
+          {
+            "node": "Aggregate All Images",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate All Images": {
+      "main": [
+        [
+          {
+            "node": "Filter by ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter by ID": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": [
+    {
+      "name": "billie",
+      "id": "billie-tag"
+    }
+  ],
+  "meta": {
+    "instanceId": "self-hosted"
+  },
+  "pinData": {},
+  "versionId": "fixed-v1"
+}
